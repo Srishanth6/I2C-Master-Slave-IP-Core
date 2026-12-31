@@ -193,6 +193,9 @@ bus in every testbench:
 
 After the 10-bit repeated-START fix, `scripts/run_all.sh` also runs `tb_i2c_10bit_sr` (31 checks, PASS). That log is `logs/tb_i2c_10bit_sr.log`.
 
+| `tb_i2c_bus_wait` | Another master holds the bus. The DUT is asked to START, must not drive the bus while the other master owns it, and must START and finish after that master's STOP. A repeated START while the DUT owns the bus must still complete | **PASS** (13 checks) |
+
+
 ### How to run the verification
 
 ```powershell
@@ -329,9 +332,9 @@ Run on Windows with OSS CAD Suite 2026-11-01 (Yosys 0.70+286) in `C:\oss-cad-sui
 
 | Top | Generic cells | Generic FFs | iCE40 LUT4 | iCE40 FFs | iCE40 SB_CARRY | Xilinx LUTs | Xilinx FFs | Xilinx CARRY4 |
 |---|---|---|---|---|---|---|---|---|
-| `i2c_master` | 645 | 91 | 162 | 91 | 78 | 149 | 91 | 16 |
+| `i2c_master` | 667 | 92 | 162 | 91 | 78 | 149 | 91 | 16 |
 | `i2c_slave` (16 x 8 register file) | 1152 | 186 | 379 | 186 | 18 | 227 | 186 | 6 |
-| `i2c_apb` (wrapper + master) | 826 | 124 | 230 | 124 | 78 | 197 | 128 | 16 |
+| `i2c_apb` (wrapper + master) | 858 | 125 | 230 | 124 | 78 | 197 | 128 | 16 |
 
 Xilinx LUTs = LUT2..LUT6; I/O buffers (IBUF/OBUF/BUFG) are not counted. The slave register file is built from flip-flops (`Replacing memory \mem with list of registers`), so it uses no block RAM. These are post-synthesis numbers only; no place-and-route or timing analysis was run. CI also runs `scripts/synth.sh` with Ubuntu's Yosys package to check that the RTL still synthesizes.
 
@@ -371,6 +374,7 @@ report/   report (docx, pdf)
 - One prescaler sets the timing; tLOW and tHIGH cannot be set separately, so Fast-mode reaches 370 kHz (not 400 kHz) at 50 MHz. Fast-mode Plus (1 MHz) and Hs-mode are not supported.
 - Rise/fall times and bus capacitance are not modelled; timing is checked at the digital edges.
 - Arbitration is checked on data/address bits, not during the START condition itself.
+- If the bus is busy because another master owns it, a START command waits until that master sends STOP, then starts. A repeated START is still issued while this master owns the bus. The wait has no timeout of its own: if the other master never sends STOP, the waiting START stays pending and `busy` stays high.
 - The slave is a simple 16 x 8 register file, clocked by the system clock (needs f_clk well above 8x SCL); it has no SCL timeout of its own.
 - Verification is simulation only (Icarus Verilog): directed, constrained-random and assertion checks, but no formal proofs, functional-coverage database, gate-level simulation or hardware test.
 - Synthesis only: no place-and-route, timing closure or gate-level simulation yet.

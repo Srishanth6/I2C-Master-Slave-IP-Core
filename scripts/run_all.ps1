@@ -8,7 +8,7 @@ Set-Location $root
 $iv = "C:\iverilog\bin"
 New-Item -ItemType Directory -Force build, logs, waves | Out-Null
 $src = "tb\i2c_monitor.v", "rtl\i2c_master.v", "rtl\i2c_slave.v", "rtl\i2c_apb.v"
-$tbs = "tb_i2c_core", "tb_i2c_arb", "tb_i2c_apb", "tb_i2c_timing", "tb_i2c_robust", "tb_i2c_rand", "tb_i2c_10bit_sr"
+$tbs = "tb_i2c_core", "tb_i2c_arb", "tb_i2c_apb", "tb_i2c_timing", "tb_i2c_robust", "tb_i2c_rand", "tb_i2c_10bit_sr", "tb_i2c_bus_wait"
 $fail = 0; $logs = @()
 foreach ($t in $tbs) {
     $c = & "$iv\iverilog.exe" -g2012 -Wall -o "build\$t.vvp" "tb\$t.v" @src 2>&1

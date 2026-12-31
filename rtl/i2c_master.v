@@ -51,6 +51,7 @@ module i2c_master #(
     reg [3:0]  bitn;
     reg [7:0]  sh;
     reg        f_stop, f_rd, f_wr, f_nack, own;
+    reg        start_wait;           // START requested while another master owns the bus
 
     // 2-flop synchronisers + edge history
     always @(posedge clk or negedge rst_n)
@@ -68,7 +69,7 @@ module i2c_master #(
         else if (start_seen) bus_busy <= 1'b1;
         else if (stop_seen)  bus_busy <= 1'b0;
 
-    assign busy = (st != S_IDLE);
+    assign busy = (st != S_IDLE) || start_wait;
 
     // phase timer: phase 1 (SCL released) only counts once SCL is really high
     // -> slave clock stretching and multi-master clock synchronisation
@@ -109,6 +110,7 @@ module i2c_master #(
         if (!rst_n) begin
             st <= S_IDLE; ph <= 2'd0; cnt <= 16'd0; bitn <= 4'd0; sh <= 8'd0;
             f_stop <= 1'b0; f_rd <= 1'b0; f_wr <= 1'b0; f_nack <= 1'b0; own <= 1'b0;
+            start_wait <= 1'b0;
             rx_data <= 8'd0; rx_nack <= 1'b0; done <= 1'b0; arb_lost <= 1'b0; timeout <= 1'b0; wcnt <= 32'd0;
             scl_oe <= 1'b0; sda_oe <= 1'b0;
         end else begin
@@ -117,10 +119,17 @@ module i2c_master #(
             sda_oe <= sda_n;
             if (st == S_IDLE) begin
                 cnt <= 17'd0; ph <= 2'd0; wcnt <= 32'd0;
-                if (cmd_valid) begin
+                if (start_wait) begin
+                    // Another master owned the bus. Start only after its STOP.
+                    if (!bus_busy) begin
+                        start_wait <= 1'b0;
+                        st <= S_START;
+                    end
+                end else if (cmd_valid) begin
                     f_stop <= cmd_stop; f_rd <= cmd_read; f_wr <= cmd_write & ~cmd_read;
                     f_nack <= cmd_nack; sh <= tx_data; bitn <= 4'd0; arb_lost <= 1'b0; timeout <= 1'b0;
-                    if (cmd_start)                  st <= S_START;
+                    if (cmd_start && bus_busy && !own) start_wait <= 1'b1;
+                    else if (cmd_start)             st <= S_START;
                     else if (cmd_write | cmd_read)  st <= S_BIT;
                     else if (cmd_stop)              st <= S_STOP;
                     else                            done <= 1'b1;
