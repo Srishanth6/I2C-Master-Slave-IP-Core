@@ -186,9 +186,12 @@ bus in every testbench:
 | | 5. Slave holds SCL low 600 µs > 200 µs timeout: `STATUS.timeout`, master releases; RECOVER and next transfer work | **PASS** |
 | | 6. Monitor self-test: illegal SDA edge while SCL high is flagged | **PASS** |
 | `tb_i2c_rand` | 150 constrained-random transactions per seed (seeds 1, 2, 3 locally; CI adds the run number as a 4th seed): random target (7-bit, 10-bit, empty address → NACK), write burst or random-access read, pointer, length 1–6, data, PRESCALE 32/49/124, slave stretching. Scoreboard model of both register files checks every read byte and the final contents | **PASS** (1009 / 984 / 1003 checks) |
+| `tb_i2c_10bit_sr` | 10-bit slave, bit-bang master: normal 10-bit read after repeated START, then repeated STARTs that address another 7-bit or 10-bit device before the 10-bit read header; the slave must not ACK that read header. Also checks that addressing the slave again works, that STOP still clears the match, and that a 7-bit slave on the same bus is not affected | **PASS** (31 checks) |
 | Negative test | `+define+INJECT_BUG` corrupts slave register writes; the core TB must fail | **Bug caught** |
 
 **Summary (laptop, `logs/summary.log`): 28/28 tests PASS, 3134 checks, 0 errors, 0 assertion failures; negative test caught.**
+
+After the 10-bit repeated-START fix, `scripts/run_all.sh` also runs `tb_i2c_10bit_sr` (31 checks, PASS). That log is `logs/tb_i2c_10bit_sr.log`.
 
 ### How to run the verification
 

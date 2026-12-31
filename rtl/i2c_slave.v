@@ -88,11 +88,19 @@ module i2c_slave #(
                                     sda_oe <= 1; ack_ph <= 1; nxt <= RDATA; addressed <= 1;
                                 end else if (match7) begin
                                     sda_oe <= 1; ack_ph <= 1; nxt <= sh[0] ? RDATA : PTR; addressed <= 1;
-                                end else st <= WAITP;                  // not for us: no ACK
+                                end else begin
+                                    st <= WAITP;                       // not for us: no ACK
+                                    // another device was addressed after this START, so forget
+                                    // that we were addressed before (10-bit mode)
+                                    if (addr10_en) matched10 <= 0;
+                                end
                             end
                             ADDR2: if (sh == own_addr[7:0]) begin
                                     sda_oe <= 1; ack_ph <= 1; nxt <= PTR; matched10 <= 1; addressed <= 1;
-                                end else st <= WAITP;
+                                end else begin
+                                    st <= WAITP;
+                                    matched10 <= 0;                    // 2nd byte is another 10-bit device
+                                end
                             PTR:   begin ptr <= sh[AW-1:0]; sda_oe <= 1; ack_ph <= 1; nxt <= WDATA; end
                             WDATA: begin
 `ifdef INJECT_BUG

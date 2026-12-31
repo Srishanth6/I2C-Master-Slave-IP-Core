@@ -14,7 +14,7 @@ run() {  # run <log> <vvp> [args]
     grep -q "RESULT: ALL TESTS PASSED" "logs/$log.log" || { echo "::error::$log failed"; fail=$((fail+1)); }
     logs="$logs $log"
 }
-for t in tb_i2c_core tb_i2c_arb tb_i2c_apb tb_i2c_timing tb_i2c_robust tb_i2c_rand; do
+for t in tb_i2c_core tb_i2c_arb tb_i2c_apb tb_i2c_timing tb_i2c_robust tb_i2c_rand tb_i2c_10bit_sr; do
     if ! iverilog -g2012 -Wall -o "build/$t.vvp" "tb/$t.v" $SRC > "logs/$t.compile.log" 2>&1; then
         cat "logs/$t.compile.log"; echo "::error::compile failed: $t"; fail=$((fail+1)); continue
     fi
