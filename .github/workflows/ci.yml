@@ -27,6 +27,12 @@ jobs:
           name: sim-logs
           path: logs/
 
+      - name: 10-bit slave repeated-START test
+        run: |
+          iverilog -g2012 -Wall -o build/tb_i2c_10bit_sr.vvp tb/tb_i2c_10bit_sr.v tb/i2c_monitor.v rtl/i2c_master.v rtl/i2c_slave.v rtl/i2c_apb.v
+          vvp -n build/tb_i2c_10bit_sr.vvp | tee logs/tb_i2c_10bit_sr.log
+          grep -q "RESULT: ALL TESTS PASSED" logs/tb_i2c_10bit_sr.log
+
   synthesis:
     name: Yosys synthesis
     runs-on: ubuntu-latest
